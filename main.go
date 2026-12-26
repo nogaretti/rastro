@@ -12,6 +12,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `uso: rastro <comando>
 
 comandos:
+  daemon   grava as sessoes de foco no banco
   debug    mostra os eventos do hyprland ao vivo`)
 }
 
@@ -26,6 +27,8 @@ func main() {
 
 	var err error
 	switch os.Args[1] {
+	case "daemon":
+		err = runDaemon(ctx)
 	case "debug":
 		err = runDebug(ctx)
 	default:
