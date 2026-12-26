@@ -1,0 +1,6 @@
+/rastro
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+out/
