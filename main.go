@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"rastro/internal/hypr"
+	"github.com/nogaretti/rastro/internal/hypr"
 )
 
 func main() {
