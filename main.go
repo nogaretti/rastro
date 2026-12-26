@@ -6,31 +6,35 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-
-	"github.com/nogaretti/rastro/internal/hypr"
 )
 
+func usage() {
+	fmt.Fprintln(os.Stderr, `uso: rastro <comando>
+
+comandos:
+  debug    mostra os eventos do hyprland ao vivo`)
+}
+
 func main() {
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	lines := make(chan string)
-	errc := make(chan error, 1)
+	var err error
+	switch os.Args[1] {
+	case "debug":
+		err = runDebug(ctx)
+	default:
+		usage()
+		os.Exit(2)
+	}
 
-	go func() {
-		errc <- hypr.Listen(ctx, lines)
-	}()
-
-	for {
-		select {
-		case line := <-lines:
-			fmt.Println(line)
-		case err := <-errc:
-			if err != nil {
-				fmt.Fprintln(os.Stderr, "erro:", err)
-				os.Exit(1)
-			}
-			return
-		}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "rastro:", err)
+		os.Exit(1)
 	}
 }

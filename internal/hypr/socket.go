@@ -25,9 +25,8 @@ func EventSocketPath() (string, error) {
 	return filepath.Join(runtimeDir, "hypr", sig, ".socket2.sock"), nil
 }
 
-// Listen conecta no socket e manda cada linha recebida pro channel.
-// Retorna quando o ctx é cancelado ou a conexão cai.
-func Listen(ctx context.Context, lines chan<- string) error {
+// Listen chama fn pra cada evento recebido, até o ctx ser cancelado ou a conexão cair.
+func Listen(ctx context.Context, fn func(Event)) error {
 	path, err := EventSocketPath()
 	if err != nil {
 		return err
@@ -46,7 +45,11 @@ func Listen(ctx context.Context, lines chan<- string) error {
 
 	sc := bufio.NewScanner(conn)
 	for sc.Scan() {
-		lines <- sc.Text()
+		ev, err := ParseEvent(sc.Text())
+		if err != nil {
+			continue
+		}
+		fn(ev)
 	}
 
 	if ctx.Err() != nil {
