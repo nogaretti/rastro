@@ -1,0 +1,55 @@
+# rastro
+
+Um daemon em Go que registra quais janelas ficam focadas no Hyprland, e por quanto tempo. A ideia é transformar isso num pôster generativo por semana, tipo um "Wrapped" do desktop.
+
+Ainda em desenvolvimento: por enquanto ele só grava os dados, o pôster vem depois.
+
+## Como funciona
+
+O Hyprland publica eventos num socket unix (o `.socket2.sock`). O rastro escuta esse socket, junta os eventos de foco em sessões (janela, título, início e fim) e salva num SQLite em `~/.local/share/rastro/rastro.db`.
+
+Sessões com menos de 1 segundo são descartadas, normalmente é só alt-tab passando.
+
+Os títulos das janelas também são gravados. Fica tudo na sua máquina, nada é enviado pra fora.
+
+## Instalando
+
+Precisa do Go 1.27+ e do Hyprland rodando.
+
+```sh
+git clone https://github.com/nogaretti/rastro.git
+cd rastro
+go install .
+```
+
+Pra rodar junto com a sessão gráfica, pelo systemd:
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp contrib/rastro.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now rastro
+```
+
+O service espera o binário em `~/go/bin`.
+
+## Uso
+
+```sh
+rastro daemon   # grava as sessões de foco no banco
+rastro debug    # mostra os eventos do hyprland ao vivo
+```
+
+## Próximos passos
+
+- [x] ler os eventos e gravar as sessões
+- [ ] `rastro stats`, com o tempo por app
+- [ ] não contar o tempo com a tela bloqueada ou o pc parado
+- [ ] pôster semanal em SVG
+- [ ] widget pro Quickshell
+
+## Testes
+
+```sh
+go test ./...
+```
