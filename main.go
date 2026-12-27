@@ -15,6 +15,7 @@ comandos:
   daemon   grava as sessoes de foco no banco
   stats    mostra o tempo por app, titulo e hora (stats [hoje|semana])
   poster   desenha a semana em svg (poster [passada])
+  json     dados do painel do quickshell
   debug    mostra os eventos do hyprland ao vivo`)
 }
 
@@ -35,6 +36,8 @@ func main() {
 		err = runStats(os.Args[2:])
 	case "poster":
 		err = runPoster(os.Args[2:])
+	case "json":
+		err = runJSON()
 	case "debug":
 		err = runDebug(ctx)
 	default:

@@ -44,13 +44,28 @@ rastro poster   # desenha a semana num svg na pasta atual (ou: rastro poster pas
 rastro debug    # mostra os eventos do hyprland ao vivo
 ```
 
+### Painel no Quickshell
+
+Um painel com o dia e os últimos 7 dias, separado do shell que você usa:
+
+```sh
+mkdir -p ~/.config/quickshell/rastro
+cp contrib/quickshell/shell.qml ~/.config/quickshell/rastro/
+```
+
+E um atalho no `hyprland.conf`, que abre e fecha:
+
+```
+bind = SUPER, G, exec, qs -c rastro kill || qs -c rastro
+```
+
 ## Próximos passos
 
 - [x] ler os eventos e gravar as sessões
 - [x] `rastro stats`, com o tempo por app
 - [x] não contar o tempo com a tela bloqueada ou o pc parado
 - [x] pôster semanal em SVG
-- [ ] widget pro Quickshell
+- [x] painel pro Quickshell
 
 ## Testes
 

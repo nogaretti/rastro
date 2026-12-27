@@ -62,3 +62,16 @@ func Colors(sessions []focus.Session, from time.Time, salvas map[string]int) map
 	}
 	return out
 }
+
+// Color devolve a cor do app no pôster, dado o resultado do Colors.
+func Color(slots map[string]int, class string) string {
+	if slot, ok := slots[class]; ok {
+		return paleta[slot]
+	}
+	return corOutro
+}
+
+// AppName devolve o nome bonito do app.
+func AppName(class string) string {
+	return nome(class)
+}
