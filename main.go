@@ -13,6 +13,7 @@ func usage() {
 
 comandos:
   daemon   grava as sessoes de foco no banco
+  stats    mostra o tempo por app, titulo e hora (stats [hoje|semana])
   debug    mostra os eventos do hyprland ao vivo`)
 }
 
@@ -29,6 +30,8 @@ func main() {
 	switch os.Args[1] {
 	case "daemon":
 		err = runDaemon(ctx)
+	case "stats":
+		err = runStats(os.Args[2:])
 	case "debug":
 		err = runDebug(ctx)
 	default:

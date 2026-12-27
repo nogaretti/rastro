@@ -1,6 +1,7 @@
 package focus
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -85,5 +86,39 @@ func TestFlush(t *testing.T) {
 	s, ok := tr.Flush(t0.Add(time.Hour))
 	if !ok || s.Duration() != time.Hour {
 		t.Errorf("flush deveria devolver 1h de kitty, veio %+v", s)
+	}
+}
+
+func TestGuardaTrocasDeTitulo(t *testing.T) {
+	var tr Tracker
+	focar(&tr, "brave,(3) YouTube", "aaa", t0)
+	focar(&tr, "brave,(4) YouTube", "aaa", t0.Add(time.Minute)) // só o contador
+	focar(&tr, "brave,Video, parte 1", "aaa", t0.Add(2*time.Minute))
+	focar(&tr, "brave,YouTube", "aaa", t0.Add(5*time.Minute))
+
+	s, _ := tr.Flush(t0.Add(6 * time.Minute))
+	want := []TitleChange{
+		{"(3) YouTube", t0},
+		{"Video, parte 1", t0.Add(2 * time.Minute)},
+		{"YouTube", t0.Add(5 * time.Minute)},
+	}
+	if !slices.Equal(s.Titles, want) {
+		t.Errorf("titulos = %+v, esperava %+v", s.Titles, want)
+	}
+}
+
+func TestCleanTitle(t *testing.T) {
+	for in, want := range map[string]string{
+		"✳ Ideias":      "Ideias",
+		"◐ Ideias":      "Ideias",
+		"⠂ Ideias":      "Ideias",
+		"(12) YouTube":  "YouTube",
+		"nvim (3) a.go": "nvim (3) a.go",
+		"(3)":           "(3)",
+		"":              "",
+	} {
+		if got := CleanTitle(in); got != want {
+			t.Errorf("CleanTitle(%q) = %q, esperava %q", in, got, want)
+		}
 	}
 }

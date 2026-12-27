@@ -22,6 +22,13 @@ CREATE TABLE IF NOT EXISTS sessions (
 	ended_at   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_started_at ON sessions(started_at);
+CREATE TABLE IF NOT EXISTS titles (
+	id         INTEGER PRIMARY KEY,
+	session_id INTEGER NOT NULL REFERENCES sessions(id),
+	title      TEXT NOT NULL,
+	started_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS titles_session_id ON titles(session_id);
 `
 
 type Store struct {
@@ -61,19 +68,43 @@ func (s *Store) Close() error {
 	return s.db.Close()
 }
 
+// InsertSession grava a sessão e os títulos dela, tudo ou nada.
 func (s *Store) InsertSession(sess focus.Session) error {
-	_, err := s.db.Exec(
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	res, err := tx.Exec(
 		`INSERT INTO sessions (address, class, title, started_at, ended_at) VALUES (?, ?, ?, ?, ?)`,
 		sess.Address, sess.Class, sess.Title, sess.Start.UnixMilli(), sess.End.UnixMilli(),
 	)
-	return err
+	if err != nil {
+		return err
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return err
+	}
+
+	for _, tc := range sess.Titles {
+		if _, err := tx.Exec(
+			`INSERT INTO titles (session_id, title, started_at) VALUES (?, ?, ?)`,
+			id, tc.Title, tc.At.UnixMilli(),
+		); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
-// Sessions devolve as sessões que começaram entre from e to, em ordem.
+// Sessions devolve as sessões que passam pelo intervalo [from, to), em ordem.
+// Elas vêm inteiras, mesmo as que começaram antes de from ou terminaram depois de to.
 func (s *Store) Sessions(from, to time.Time) ([]focus.Session, error) {
 	rows, err := s.db.Query(
-		`SELECT address, class, title, started_at, ended_at FROM sessions
-		 WHERE started_at >= ? AND started_at < ? ORDER BY started_at`,
+		`SELECT id, address, class, title, started_at, ended_at FROM sessions
+		 WHERE ended_at > ? AND started_at < ? ORDER BY started_at`,
 		from.UnixMilli(), to.UnixMilli(),
 	)
 	if err != nil {
@@ -82,15 +113,57 @@ func (s *Store) Sessions(from, to time.Time) ([]focus.Session, error) {
 	defer rows.Close()
 
 	var out []focus.Session
+	indice := map[int64]int{}
 	for rows.Next() {
 		var sess focus.Session
-		var start, end int64
-		if err := rows.Scan(&sess.Address, &sess.Class, &sess.Title, &start, &end); err != nil {
+		var id, start, end int64
+		if err := rows.Scan(&id, &sess.Address, &sess.Class, &sess.Title, &start, &end); err != nil {
 			return nil, err
 		}
 		sess.Start = time.UnixMilli(start)
 		sess.End = time.UnixMilli(end)
+		indice[id] = len(out)
 		out = append(out, sess)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	if err := s.loadTitles(out, indice, from, to); err != nil {
+		return nil, err
+	}
+
+	// sessões gravadas antes da tabela titles só têm o título inicial
+	for i := range out {
+		if len(out[i].Titles) == 0 {
+			out[i].Titles = []focus.TitleChange{{Title: out[i].Title, At: out[i].Start}}
+		}
+	}
+	return out, nil
+}
+
+func (s *Store) loadTitles(out []focus.Session, indice map[int64]int, from, to time.Time) error {
+	rows, err := s.db.Query(
+		`SELECT t.session_id, t.title, t.started_at FROM titles t
+		 JOIN sessions s ON s.id = t.session_id
+		 WHERE s.ended_at > ? AND s.started_at < ? ORDER BY t.id`,
+		from.UnixMilli(), to.UnixMilli(),
+	)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var id, at int64
+		var title string
+		if err := rows.Scan(&id, &title, &at); err != nil {
+			return err
+		}
+		// o daemon pode ter gravado uma sessão nova entre as duas consultas
+		if i, ok := indice[id]; ok {
+			out[i].Titles = append(out[i].Titles, focus.TitleChange{Title: title, At: time.UnixMilli(at)})
+		}
+	}
+	return rows.Err()
 }

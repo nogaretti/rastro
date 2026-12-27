@@ -9,6 +9,15 @@ type Session struct {
 	Title   string
 	Start   time.Time
 	End     time.Time
+
+	// titulos que a janela teve durante a sessão, em ordem. O primeiro é o Title.
+	Titles []TitleChange
+}
+
+// TitleChange é um título e o momento em que ele apareceu.
+type TitleChange struct {
+	Title string
+	At    time.Time
 }
 
 func (s Session) Duration() time.Duration {

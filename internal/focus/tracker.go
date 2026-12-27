@@ -41,14 +41,25 @@ func (t *Tracker) Flush(now time.Time) (Session, bool) {
 func (t *Tracker) focusChanged(addr string, now time.Time) (Session, bool) {
 
 	if t.current != nil && t.current.Address == addr {
+		t.titleChanged(now)
 		return Session{}, false
 	}
 
 	fechada, ok := t.Flush(now)
 
 	if addr != "" {
-		t.current = &Session{Address: addr, Class: t.lastClass, Title: t.lastTitle, Start: now}
+		t.current = &Session{Address: addr, Class: t.lastClass, Title: t.lastTitle, Start: now,
+			Titles: []TitleChange{{Title: t.lastTitle, At: now}}}
 	}
 
 	return fechada, ok
+}
+
+// titleChanged anota o titulo novo na sessão aberta. Spinner girando não conta.
+func (t *Tracker) titleChanged(now time.Time) {
+	ultimo := t.current.Titles[len(t.current.Titles)-1]
+	if CleanTitle(ultimo.Title) == CleanTitle(t.lastTitle) {
+		return
+	}
+	t.current.Titles = append(t.current.Titles, TitleChange{Title: t.lastTitle, At: now})
 }

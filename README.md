@@ -6,7 +6,7 @@ Ainda em desenvolvimento: por enquanto ele só grava os dados, o pôster vem dep
 
 ## Como funciona
 
-O Hyprland publica eventos num socket unix (o `.socket2.sock`). O rastro escuta esse socket, junta os eventos de foco em sessões (janela, título, início e fim) e salva num SQLite em `~/.local/share/rastro/rastro.db`.
+O Hyprland publica eventos num socket unix (o `.socket2.sock`). O rastro escuta esse socket, junta os eventos de foco em sessões (janela, títulos, início e fim) e salva num SQLite em `~/.local/share/rastro/rastro.db`.
 
 Sessões com menos de 1 segundo são descartadas, normalmente é só alt-tab passando.
 
@@ -37,13 +37,14 @@ O service espera o binário em `~/go/bin`.
 
 ```sh
 rastro daemon   # grava as sessões de foco no banco
+rastro stats    # tempo por app, título e hora de hoje (ou: rastro stats semana)
 rastro debug    # mostra os eventos do hyprland ao vivo
 ```
 
 ## Próximos passos
 
 - [x] ler os eventos e gravar as sessões
-- [ ] `rastro stats`, com o tempo por app
+- [x] `rastro stats`, com o tempo por app
 - [ ] não contar o tempo com a tela bloqueada ou o pc parado
 - [ ] pôster semanal em SVG
 - [ ] widget pro Quickshell
