@@ -29,6 +29,10 @@ CREATE TABLE IF NOT EXISTS titles (
 	started_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS titles_session_id ON titles(session_id);
+CREATE TABLE IF NOT EXISTS app_colors (
+	class TEXT PRIMARY KEY,
+	slot  INTEGER NOT NULL
+);
 `
 
 type Store struct {
@@ -166,4 +170,34 @@ func (s *Store) loadTitles(out []focus.Session, indice map[int64]int, from, to t
 		}
 	}
 	return rows.Err()
+}
+
+// AppColors devolve a posição na paleta de cada app que já apareceu num pôster.
+func (s *Store) AppColors() (map[string]int, error) {
+	rows, err := s.db.Query(`SELECT class, slot FROM app_colors`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := map[string]int{}
+	for rows.Next() {
+		var class string
+		var slot int
+		if err := rows.Scan(&class, &slot); err != nil {
+			return nil, err
+		}
+		out[class] = slot
+	}
+	return out, rows.Err()
+}
+
+// SaveAppColors guarda as cores dos apps novos. Quem já tem cor não muda.
+func (s *Store) SaveAppColors(slots map[string]int) error {
+	for class, slot := range slots {
+		if _, err := s.db.Exec(`INSERT OR IGNORE INTO app_colors (class, slot) VALUES (?, ?)`, class, slot); err != nil {
+			return err
+		}
+	}
+	return nil
 }

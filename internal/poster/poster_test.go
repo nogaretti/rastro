@@ -23,7 +23,7 @@ func TestWeekStart(t *testing.T) {
 func render(t *testing.T, ss []focus.Session, from time.Time) string {
 	t.Helper()
 	var b bytes.Buffer
-	if err := Render(&b, ss, from); err != nil {
+	if err := Render(&b, ss, from, Colors(ss, from, nil)); err != nil {
 		t.Fatal(err)
 	}
 	out := b.String()

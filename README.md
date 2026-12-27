@@ -2,7 +2,7 @@
 
 Um daemon em Go que registra quais janelas ficam focadas no Hyprland, e por quanto tempo. A ideia é transformar isso num pôster generativo por semana, tipo um "Wrapped" do desktop.
 
-Ainda em desenvolvimento: por enquanto ele só grava os dados, o pôster vem depois.
+Ainda em desenvolvimento, mas já grava os dados, mostra as estatísticas e desenha o pôster.
 
 ## Como funciona
 
@@ -49,7 +49,7 @@ rastro debug    # mostra os eventos do hyprland ao vivo
 - [x] ler os eventos e gravar as sessões
 - [x] `rastro stats`, com o tempo por app
 - [x] não contar o tempo com a tela bloqueada ou o pc parado
-- [ ] pôster semanal em SVG
+- [x] pôster semanal em SVG
 - [ ] widget pro Quickshell
 
 ## Testes

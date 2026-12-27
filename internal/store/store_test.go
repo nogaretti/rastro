@@ -73,3 +73,24 @@ func TestTitulos(t *testing.T) {
 		t.Errorf("sessao antiga deveria usar o titulo inicial: %+v", got[1].Titles)
 	}
 }
+
+func TestAppColors(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	for _, m := range []map[string]int{{"kitty": 0}, {"kitty": 3, "brave": 1}} {
+		if err := st.SaveAppColors(m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := st.AppColors()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got["kitty"] != 0 || got["brave"] != 1 {
+		t.Errorf("cores = %v", got)
+	}
+}

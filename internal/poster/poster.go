@@ -34,9 +34,6 @@ const (
 	corOutro = "#6b6b73"
 )
 
-// cores dos apps, do mais usado pro menos. Daí em diante tudo vira "outros".
-var cores = []string{"#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"}
-
 var (
 	dias  = [...]string{"dom", "seg", "ter", "qua", "qui", "sex", "sáb"}
 	meses = [...]string{"jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"}
@@ -54,16 +51,16 @@ func WeekStart(t time.Time) time.Time {
 }
 
 // Render desenha os 7 dias a partir de from. O anel de fora é o primeiro dia.
-func Render(w io.Writer, sessions []focus.Session, from time.Time) error {
+// slots vem do Colors, e app que não está nele entra em "outros".
+func Render(w io.Writer, sessions []focus.Session, from time.Time, slots map[string]int) error {
 	to := from.AddDate(0, 0, 7)
 	sum := stats.Compute(sessions, from, to)
 
 	cor := map[string]string{}
-	for i, a := range sum.Apps {
-		if i < len(cores) {
-			cor[a.Class] = cores[i]
-		} else {
-			cor[a.Class] = corOutro
+	for _, a := range sum.Apps {
+		cor[a.Class] = corOutro
+		if slot, ok := slots[a.Class]; ok {
+			cor[a.Class] = paleta[slot]
 		}
 	}
 
@@ -138,21 +135,29 @@ func Render(w io.Writer, sessions []focus.Session, from time.Time) error {
 }
 
 func legenda(p func(string, ...any), sum stats.Summary, cor map[string]string) {
-	itens := sum.Apps
-	if len(itens) > len(cores) {
-		outros := stats.Item{Class: "outros"}
-		for _, a := range itens[len(cores):] {
+	var itens []stats.Item
+	outros := stats.Item{Class: "outros"}
+	for _, a := range sum.Apps {
+		if cor[a.Class] == corOutro {
 			outros.Duration += a.Duration
+		} else {
+			itens = append(itens, a)
 		}
-		itens = append(append([]stats.Item{}, itens[:len(cores)]...), outros)
+	}
+	if outros.Duration > 0 {
+		itens = append(itens, outros)
+	}
+	var maior time.Duration
+	for _, a := range itens {
+		maior = max(maior, a.Duration)
 	}
 	for i, a := range itens {
 		y := 1108 + float64(i)*36
-		c, ok := cor[a.Class]
-		if !ok || i == len(cores) {
-			c = corOutro
+		c := corOutro
+		if a != outros {
+			c = cor[a.Class]
 		}
-		barra := 300 * float64(a.Duration) / float64(itens[0].Duration)
+		barra := 300 * float64(a.Duration) / float64(maior)
 		p(`<text x="80" y="%.0f" font-size="18" fill="%s">%s</text>`, y+6, texto, html.EscapeString(cortar(nome(a.Class), 16)))
 		p(`<rect x="270" y="%.0f" width="%.1f" height="14" rx="3" fill="%s"/>`, y-7, max(barra, 2), c)
 		p(`<text x="%.0f" y="%.0f" font-size="16" fill="%s">%s</text>`, 270+max(barra, 2)+12, y+6, apagado, dur(a.Duration))

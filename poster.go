@@ -35,8 +35,17 @@ func runPoster(args []string) error {
 		return fmt.Errorf("nada gravado na semana de %s", from.Format("02/01"))
 	}
 
+	salvas, err := st.AppColors()
+	if err != nil {
+		return err
+	}
+	slots := poster.Colors(sessions, from, salvas)
+	if err := st.SaveAppColors(slots); err != nil {
+		return err
+	}
+
 	var b bytes.Buffer
-	if err := poster.Render(&b, sessions, from); err != nil {
+	if err := poster.Render(&b, sessions, from, slots); err != nil {
 		return err
 	}
 	arquivo := "rastro-" + from.Format("2006-01-02") + ".svg"
