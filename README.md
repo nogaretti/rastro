@@ -40,6 +40,7 @@ O service espera o binário em `~/go/bin`.
 ```sh
 rastro daemon   # grava as sessões de foco no banco
 rastro stats    # tempo por app, título e hora de hoje (ou: rastro stats semana)
+rastro poster   # desenha a semana num svg na pasta atual (ou: rastro poster passada)
 rastro debug    # mostra os eventos do hyprland ao vivo
 ```
 
