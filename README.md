@@ -10,6 +10,8 @@ O Hyprland publica eventos num socket unix (o `.socket2.sock`). O rastro escuta 
 
 Sessões com menos de 1 segundo são descartadas, normalmente é só alt-tab passando.
 
+Depois de 2 minutos sem teclado nem mouse, a sessão é fechada na hora da última atividade, e volta a contar quando você volta. Vídeo não conta como parado, desde que o player peça pra tela não apagar (o rastro usa o `ext-idle-notify` do Wayland, que respeita isso).
+
 Os títulos das janelas também são gravados. Fica tudo na sua máquina, nada é enviado pra fora.
 
 ## Instalando
@@ -45,7 +47,7 @@ rastro debug    # mostra os eventos do hyprland ao vivo
 
 - [x] ler os eventos e gravar as sessões
 - [x] `rastro stats`, com o tempo por app
-- [ ] não contar o tempo com a tela bloqueada ou o pc parado
+- [x] não contar o tempo com a tela bloqueada ou o pc parado
 - [ ] pôster semanal em SVG
 - [ ] widget pro Quickshell
 

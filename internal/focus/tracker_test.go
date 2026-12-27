@@ -122,3 +122,48 @@ func TestCleanTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestInatividade(t *testing.T) {
+	var tr Tracker
+	focar(&tr, "kitty,a", "aaa", t0)
+	focar(&tr, "kitty,b", "aaa", t0.Add(4*time.Minute))
+	focar(&tr, "kitty,c", "aaa", t0.Add(6*time.Minute)) // mudou sozinho
+
+	s, ok := tr.Idle(t0.Add(5 * time.Minute))
+	if !ok || s.Duration() != 5*time.Minute || len(s.Titles) != 2 {
+		t.Errorf("deveria fechar em 5m com os titulos a e b, veio %+v (ok=%v)", s, ok)
+	}
+
+	// foco mudando com o usuario parado nao abre sessao
+	if _, ok := focar(&tr, "firefox,x", "bbb", t0.Add(8*time.Minute)); ok {
+		t.Error("parado nao tem sessao pra fechar")
+	}
+	if _, ok := tr.Flush(t0.Add(9 * time.Minute)); ok {
+		t.Error("parado nao deveria ter sessao aberta")
+	}
+
+	tr.Resume(t0.Add(10 * time.Minute))
+	s, ok = tr.Flush(t0.Add(11 * time.Minute))
+	if !ok || s.Class != "firefox" || s.Duration() != time.Minute {
+		t.Errorf("a volta deveria contar a janela focada agora, veio %+v (ok=%v)", s, ok)
+	}
+}
+
+func TestInatividadeDescartaSessaoSemAtividade(t *testing.T) {
+	var tr Tracker
+	focar(&tr, "kitty,a", "aaa", t0)
+	if s, ok := tr.Idle(t0.Add(-time.Minute)); ok {
+		t.Errorf("a ultima atividade foi antes da sessao, veio %+v", s)
+	}
+}
+
+func TestVoltarComATelaVazia(t *testing.T) {
+	var tr Tracker
+	focar(&tr, "kitty,a", "aaa", t0)
+	tr.Idle(t0.Add(time.Minute))
+	focar(&tr, ",", "", t0.Add(4*time.Minute)) // tela travou
+	tr.Resume(t0.Add(5 * time.Minute))
+	if _, ok := tr.Flush(t0.Add(6 * time.Minute)); ok {
+		t.Error("tela travada nao deveria contar")
+	}
+}
